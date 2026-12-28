@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Stegno carrier studio — generate, decode, test</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1020; color: #dbe4ee; font: 15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; }
+  main { max-width: 940px; margin: 0 auto; padding: 24px 18px 56px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  .sub { color: #8b93a5; font-size: 13px; margin: 0 0 18px; }
+  .card { background: #0f1730; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; margin: 16px 0; }
+  .hint { color: #8b93a5; font-size: 13px; margin: 0 0 10px; }
+  label { font-size: 13px; color: #93c5fd; display: block; margin: 10px 0 4px; }
+  input[type=text], textarea, select { width: 100%; background: #0a1120; color: #dbe4ee; border: 1px solid #1e293b; border-radius: 8px; padding: 8px 10px; font: inherit; }
+  textarea { min-height: 92px; font-family: ui-monospace, monospace; font-size: 13px; }
+  input[type=file] { color: #dbe4ee; font: inherit; }
+  button { background: #1d4ed8; border: 0; color: #fff; border-radius: 8px; padding: 9px 14px; font: inherit; cursor: pointer; margin: 4px 6px 4px 0; }
+  button.secondary { background: #1e293b; color: #cbd5e1; }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+  .status { margin: 10px 0 4px; font-size: 14px; min-height: 21px; }
+  .ok { color: #86efac; }
+  .bad { color: #fca5a5; }
+  .meta { color: #93c5fd; font-size: 13px; margin: 4px 0 8px; white-space: pre-wrap; }
+  pre { background: #0a1120; border: 1px solid #1e293b; border-radius: 10px; padding: 12px; overflow: auto; max-height: 320px; font-size: 13px; }
+  canvas { max-width: 260px; max-height: 260px; border-radius: 10px; border: 1px solid #1e293b; display: none; background: #0a1120; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { border-bottom: 1px solid #1e293b; padding: 6px 8px; text-align: left; }
+  td.res { font-weight: 600; }
+  td.pass { color: #86efac; }
+  td.fail { color: #fca5a5; }
+  .drop { border: 2px dashed #3b4a6b; border-radius: 10px; padding: 16px; text-align: center; background: #0b1226; cursor: pointer; }
+  .drop.over { border-color: #93c5fd; background: #13204a; }
+  .links { font-size: 13px; color: #8b93a5; margin-top: 20px; }
+  a { color: #93c5fd; }
+  code { background: #0a1120; border: 1px solid #1e293b; border-radius: 4px; padding: 1px 5px; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Stegno carrier studio</h1>
+  <p class="sub">Generate a DCT-QIM (SG v2) carrier image, decode one, and test whether the data survives platform-style re-encoding. The codec runs in WASM in your browser. The Cloudflare Worker shares carriers and relays public image URLs. The pastebin host <code>solana.solfunmeme.com</code> is a local host: on the same network the browser uses it directly, and remote visitors can use the on-site share store.</p>
+  <div id="wasmStatus" class="status"></div>
+
+  <section class="card" id="gen">
+    <h2>1. Generate a carrier</h2>
+    <p class="hint">Pick a cover image and a payload. The payload is embedded in the pixels with a contrast blend of 0.85, like the fungus layers. Key <code>0xDA51C0DE20260317</code>, quality 90. “Upload to local pastebin” uses <code>solana.solfunmeme.com</code> directly; allow local network access if the browser asks.</p>
+    <label>Cover image (default: fungus AI art)</label>
+    <div class="drop" id="genDrop" tabindex="0" role="button">Drop a cover image here, paste it here (Ctrl+V), or click to choose<input id="coverFile" type="file" accept="image/*" hidden></div>
+    <div id="coverMeta" class="meta"></div>
+    <canvas id="coverCanvas"></canvas>
+    <label for="payload">Payload text (JSON or any text)</label>
+    <textarea id="payload">{"v":1,"kind":"stegno-share","message":"This picture hides data in its pixels.","source":"fungus AI art"}</textarea>
+    <div class="row">
+      <label for="size" style="margin:0">Size</label>
+      <select id="size" style="width:auto">
+        <option value="512">512 × 512 (payload up to 1163 B)</option>
+        <option value="1024" selected>1024 × 1024 (payload up to 4674 B)</option>
+      </select>
+      <span class="hint" id="capInfo" style="margin:0"></span>
+    </div>
+    <div class="row">
+      <button id="encodeBtn">Encode in WASM</button>
+      <button id="downloadJpg" class="secondary" disabled>Download JPEG</button>
+      <button id="downloadPng" class="secondary" disabled>Download PNG</button>
+      <button id="uploadBtn" class="secondary" disabled>Share on this site</button>
+      <button id="pastebinBtn" class="secondary" disabled>Upload to local pastebin</button>
+    </div>
+    <div id="genStatus" class="status"></div>
+    <div id="genMeta" class="meta"></div>
+    <canvas id="genCanvas"></canvas>
+    <pre id="genOut" hidden></pre>
+    <div id="genUpload" class="meta"></div>
+  </section>
+
+  <section class="card" id="dec">
+    <h2>2. Decode an image</h2>
+    <p class="hint">Drop an image, paste an image here (Ctrl+V), choose a file, paste a share id or URL, or load the fungus share image. A pastebin URL works directly when this browser is on the same network as <code>solana.solfunmeme.com</code>.</p>
+    <div class="drop" id="decDrop" tabindex="0" role="button">Drop a carrier image here, paste it here (Ctrl+V), or click to choose<input id="decFile" type="file" accept="image/*" hidden></div>
+    <div class="row">
+      <input id="decUrl" type="text" placeholder="Paste a share id, /s/&lt;id&gt; link, image URL, or pastebin file id" style="flex:1;min-width:220px">
+      <button id="decUrlBtn" class="secondary">Load and decode</button>
+    </div>
+    <div class="row">
+      <button id="decSample" class="secondary">Decode the fungus share image</button>
+      <button id="decCopy" class="secondary" disabled>Copy payload</button>
+    </div>
+    <div id="decStatus" class="status"></div>
+    <div id="decMeta" class="meta"></div>
+    <canvas id="decCanvas"></canvas>
+    <pre id="decOut" hidden></pre>
+  </section>
+
+  <section class="card" id="test">
+    <h2>3. Re-encode test (browser)</h2>
+    <p class="hint">Runs platform-style transforms in the browser (canvas JPEG and WebP encoders, resize, crop, double encode) and decodes each result with WASM. Uses the image from step 1 or step 2.</p>
+    <p class="hint">The Worker has a public share store (Durable Object): step 1 can save a carrier and give a link under <code>/s/&lt;id&gt;</code>. It also has an image relay for public https URLs.</p>
+    <div class="row">
+      <input id="testFile" type="file" accept="image/*">
+      <button id="testRun" class="secondary">Run re-encode test on that file</button>
+    </div>
+    <div id="testStatus" class="status"></div>
+    <div id="testMeta" class="meta"></div>
+    <table id="testTable" hidden>
+      <thead><tr><th>Transform</th><th>Result</th><th>Size</th></tr></thead>
+      <tbody id="testBody"></tbody>
+    </table>
+  </section>
+
+  <div class="links">
+    Codec: <code>SG v2 DCT-QIM</code> (key <code>0xDA51C0DE20260317</code>, quality 90) → WASM (Rust).<br>
+    <a href="https://stegno-web.jmikedupont2.workers.dev/api/health">stegno-web /api/health</a> · <a href="https://stegno-web.jmikedupont2.workers.dev/s/64f2dde6f73f46d0">posted fungus carrier image</a> · <a href="https://solana.solfunmeme.com/pastebin/paste/20261228_022446_stegno_re_encode_test_old_and_invokeai_fungus_la_cvvkj5enugm5">re-encode test report (local pastebin)</a>
+  </div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
