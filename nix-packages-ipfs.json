@@ -1,0 +1,38 @@
+{
+  "name": "stegno-cf",
+  "version": "0.1.0",
+  "published": "2026-12-28T10:57:07Z",
+  "public_base": "https://ipfs-public.jmikedupont2.workers.dev",
+  "packages": [
+    {
+      "name": "stegno-wasm",
+      "store_path": "/nix/store/j50x46f1ih1sy4r7m18m30cybxqkk5z5-stegno-wasm-0.1.0",
+      "nar_hash": "1qc1d5sqq9k5hl36zsr58ipygb44qsyf1pypbvm190758bvp7fs7",
+      "file": "stegno-wasm-1qc1d5sqq9k5hl36zsr58ipygb44qsyf1pypbvm190758bvp7fs7.tar.gz",
+      "bytes": 19466,
+      "sha256": "162c6cfd017944137932ac82a980405854ce85569531bf4cd2e76adeffa1a635",
+      "cid": "bafkreiawfrwp2alziqjxsmvmqkuyaqcykthikvuvgg7uzuxhnlpp7inggu",
+      "url": "https://ipfs-public.jmikedupont2.workers.dev/ipfs/bafkreiawfrwp2alziqjxsmvmqkuyaqcykthikvuvgg7uzuxhnlpp7inggu"
+    },
+    {
+      "name": "stegno-site",
+      "store_path": "/nix/store/s6fdazz47hxv2yz77ngrh7q3zfj3d4c9-stegno-site-0.1.0",
+      "nar_hash": "1mgcf3jzn32zjcs78zimd8ykc839p1a0xc0h7lvy8alrmw7b3izd",
+      "file": "stegno-site-1mgcf3jzn32zjcs78zimd8ykc839p1a0xc0h7lvy8alrmw7b3izd.tar.gz",
+      "bytes": 929763,
+      "sha256": "3a7532f24d96ddf375c0d423a7dcc7ce91cc8fee502be40fb4458cb760d15ece",
+      "cid": "bafkreib2ouzpetmw3xzxlqgueot5zr6oshgi73sqfpsa7ncfrs3wbuk6zy",
+      "url": "https://ipfs-public.jmikedupont2.workers.dev/ipfs/bafkreib2ouzpetmw3xzxlqgueot5zr6oshgi73sqfpsa7ncfrs3wbuk6zy"
+    },
+    {
+      "name": "stegno-worker",
+      "store_path": "/nix/store/40ra5kbqp29rr2y4gkiw17scskh2dnky-stegno-worker-0.1.0",
+      "nar_hash": "1rk2rixmgiykdcp4zj2mxfay4ira93ypdc6qi6mb578sl335c4dk",
+      "file": "stegno-worker-1rk2rixmgiykdcp4zj2mxfay4ira93ypdc6qi6mb578sl335c4dk.tar.gz",
+      "bytes": 934656,
+      "sha256": "28da08473e28e6d4410ddd105708910288154f927d7fbdbbe2b2743648a13072",
+      "cid": "bafkreibi3ieeopri43kecdo5cblqreicraku7et5p663xyvsoq3erijqoi",
+      "url": "https://ipfs-public.jmikedupont2.workers.dev/ipfs/bafkreibi3ieeopri43kecdo5cblqreicraku7et5p663xyvsoq3erijqoi"
+    }
+  ]
+}

@@ -44,3 +44,32 @@ python3 deploy.py
 
 Needs `sops`, `age`, and `wrangler`. The script reads `cloudflare.api_token` and
 `cloudflare.account_id` from the local SOPS registry and passes them as env vars.
+
+## Nix packages
+
+```sh
+nix build .#stegno-wasm .#stegno-site .#stegno-worker --no-link --print-out-paths
+```
+
+- `stegno-wasm` — `stegno_wasm.wasm`, built from `wasm/src/lib.rs` with nixpkgs `rustc` and `lld`.
+- `stegno-site` — static site bundle: `index.html`, `app.js`, sample images, and the WASM codec.
+- `stegno-worker` — Worker deploy bundle: `worker.js`, `wrangler.toml`, `deploy.py`, and `public/`.
+
+## IPFS packages (Nix outputs)
+
+Each store output is packed as a deterministic tar.gz (zero mtimes, sorted, `gzip -n`),
+added to IPFS as one raw CIDv1 block, and published on the public `ipfs-public` Worker.
+The manifest is in [`nix-packages-ipfs.json`](nix-packages-ipfs.json) and on IPFS:
+<https://ipfs-public.jmikedupont2.workers.dev/ipfs/bafkreie2b45xyc6unp23bf34unuzuul7l5srhj3imkqlefw4g6usdd6a2q>
+
+| Package | CID | Public URL |
+|---|---|---|
+| `stegno-wasm` | `bafkreiawfrwp2alziqjxsmvmqkuyaqcykthikvuvgg7uzuxhnlpp7inggu` | https://ipfs-public.jmikedupont2.workers.dev/ipfs/bafkreiawfrwp2alziqjxsmvmqkuyaqcykthikvuvgg7uzuxhnlpp7inggu |
+| `stegno-site` | `bafkreib2ouzpetmw3xzxlqgueot5zr6oshgi73sqfpsa7ncfrs3wbuk6zy` | https://ipfs-public.jmikedupont2.workers.dev/ipfs/bafkreib2ouzpetmw3xzxlqgueot5zr6oshgi73sqfpsa7ncfrs3wbuk6zy |
+| `stegno-worker` | `bafkreibi3ieeopri43kecdo5cblqreicraku7et5p663xyvsoq3erijqoi` | https://ipfs-public.jmikedupont2.workers.dev/ipfs/bafkreibi3ieeopri43kecdo5cblqreicraku7et5p663xyvsoq3erijqoi |
+
+Re-publish with:
+
+```sh
+python3 scripts/publish-nix-ipfs.py $(nix build .#stegno-wasm .#stegno-site .#stegno-worker --no-link --print-out-paths)
+```
